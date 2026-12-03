@@ -133,6 +133,5 @@ Use rustdoc comments to explain public contracts, including units, errors, and p
 
 ## References
 
-- [TypeScript Coding Guidelines template](https://github.com/istaari/best-practices/blob/main/TYPESCRIPT.md)
 - [Rust Engineering Best Practices](https://gist.github.com/auser/c3161f55a8393faa8af5ddda68c6befa)
 - [Rust API Guidelines checklist](https://rust-lang.github.io/api-guidelines/checklist.html)
