@@ -36,6 +36,7 @@ Keep fields private when they must satisfy an invariant. Establish the invariant
 - Prefer explicit imports. Use `crate::` paths when they make the origin clear.
 - Give items the narrowest visibility callers need. Use `pub(crate)` for crate-wide access.
 - Use `pub` and `pub use` to expose the API that other crates can rely on.
+- Mark public enums and structs that may gain members with `#[non_exhaustive]` so adding a variant or field is not a breaking change. [non_exhaustive](https://doc.rust-lang.org/reference/attributes/type_system.html)
 
 ## 4. Language idioms
 
@@ -67,12 +68,14 @@ assert_eq!(token_at(&[], 0), None);
 - Use early returns for invalid input and simple exit conditions.
 - Name intermediate values when the name explains a calculation or decision.
 - Use iterator adapters for clear transformations. Use a `for` loop when each item needs side effects or several steps.
+- Mark functions and types with `#[must_use]` when discarding the result is almost always a mistake. [must_use](https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-must_use-attribute)
 
 ## 6. Design and architecture
 
 - Keep each module focused on one responsibility. Add a trait when callers need a shared contract across implementations.
 - Use safe Rust by default. Keep unsafe operations in small, explicit blocks, including inside unsafe functions. Explain how each block meets its preconditions in a `// SAFETY:` comment. Document caller obligations for public unsafe functions under `# Safety`. [Rust 2024 Edition Guide](https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-op-in-unsafe-fn.html)
-- Measure time and allocations before changing a hot path. Use caller-owned buffers when measurements justify reuse or callers need control over memory. Check optimized results against a simple reference.
+- Measure time and allocations before changing a hot path. Use caller-owned buffers when measurements justify reuse or callers need control over memory.
+- Check optimized results against a simple reference implementation.
 
 ## 7. Ownership and mutation
 
@@ -84,6 +87,7 @@ assert_eq!(token_at(&[], 0), None);
 
 - Validate input at file, network, and other trust boundaries. Check lengths and offsets before indexing. Check arithmetic and enforce size limits before allocating buffers.
 - Return errors for expected failures. Use error variants when callers need to handle them differently. Implement `std::error::Error` for public error types and preserve the original error as the source when adding context.
+- Prefer concrete error enums in library crates so callers can match on the failure. A single opaque error type is acceptable at an application's top level, where callers only propagate and report.
 - Use `debug_assert!` for additional invariant checks that can be disabled. Enforce input validation and safety preconditions in all builds. [Rust standard library](https://doc.rust-lang.org/std/macro.debug_assert.html)
 
 ```rust
@@ -101,16 +105,18 @@ assert_eq!(buffer_size(usize::MAX, 2, usize::MAX), None);
 
 - Use the project's async runtime for work that needs it. Run blocking operations through its blocking API or on a dedicated thread.
 - Release blocking lock guards before `.await`. Bound concurrent work and make the owner of each spawned task responsible for failures and cancellation.
+- Keep `.await` points cancellation-safe: a future may be dropped before it completes, so do not leave shared state partially updated across an await.
 
 ## 10. Anti-patterns
 
 - Avoid `unwrap` and `expect` on external input and I/O results. Handle the failure or return it to the caller.
-- Use checked integer conversions when values may be outside the destination range. Use `TryFrom` where it is available.
+- Avoid `as` for numeric conversions. Use checked integer conversions when values may be outside the destination range, with `TryFrom` where it is available.
 - Scope lint allowances to the code that needs them and record the reason.
 
 ## 11. Testing
 
 - Test observable behavior, including boundary cases and expected failures. Add a regression test for each fix.
+- Put unit tests in a `#[cfg(test)]` module beside the code and cross-crate behavior in the `tests/` directory. [Test organization](https://doc.rust-lang.org/book/ch11-03-test-organization.html)
 - Use fixed seeds in randomized tests that must be reproducible. Use absolute or relative tolerances for approximate floating-point results. Test how numerical APIs handle non-finite inputs when relevant.
 - Add runnable examples to public APIs when they clarify use.
 
